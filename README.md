@@ -19,6 +19,20 @@ nothing from Airboxlab -- it just needs your local host running.
 Everything here is **pure Python standard library** (no dependencies) plus a tiny
 DNS config. Tested on a Raspberry Pi, but any always-on Linux host works.
 
+This small fork is built upon the work of kerosix and xcode4tux repos, and adds:
+1. Dockerfile and podman-compose.yaml files to containerise the existing work
+   so the foobot_service.py and dashboard_bridge.py scripts work in containers
+   against a mysql container.
+2. Adds configuration of a grafana container, along with a dashboard and query,
+   to view timebased graphs of sensors.
+
+To use:
+1. Clone this repo onto your server
+2. Direct broker requests from your foobot towards your server
+3. Rename `.env.example` to `.env`, and populate
+4. Run `podman compose up -d --build`
+5. Visit `http://server:3000/` in a browser
+
 ---
 
 ## How it works

@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS `groups` (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(255) NOT NULL,
+  tz VARCHAR(64) NOT NULL DEFAULT 'UTC',
+  PRIMARY KEY (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS device_mappings (
+  device_key VARCHAR(128) NOT NULL,
+  group_id BIGINT UNSIGNED NOT NULL,
+  created_at BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (device_key),
+  KEY idx_device_mappings_group_id (group_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS readings (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ts BIGINT UNSIGNED NOT NULL,
+  group_id BIGINT UNSIGNED NOT NULL,
+  temperature DECIMAL(6,2) NULL,
+  humidity INT NULL,
+  dust INT NULL,
+  co2 INT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_group_ts (group_id, ts)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+

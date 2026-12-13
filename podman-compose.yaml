@@ -1,0 +1,81 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: foobot-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: "${MYSQL_DATABASE}"
+      MYSQL_USER: "${MYSQL_USER}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
+    volumes:
+      - "${MYSQL_DATA_PATH}:/var/lib/mysql"
+      - "${FOOBOT_LOCAL_PATH}/mysql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro"
+    networks:
+      - isolated
+
+  foobot:
+    image: foobot-local:local
+    build:
+      context: "${FOOBOT_LOCAL_PATH}"
+    container_name: foobot-local
+    working_dir: /app
+    restart: unless-stopped
+    init: true
+    volumes:
+      - "${FOOBOT_LOCAL_PATH}:/app"
+    ports:
+      - "${HOST_IP}:1883:1883/tcp"
+    command: ["python3", "foobot_service.py"]
+    networks:
+      - isolated
+    environment:
+      FOOBOT_IP: "${FOOBOT_IP}"
+
+  dashboard-bridge:
+    image: foobot-local:local
+    build:
+      context: "${FOOBOT_LOCAL_PATH}"
+    container_name: foobot-dashboard-bridge
+    working_dir: /app
+    restart: unless-stopped
+    init: true
+    volumes:
+      - "${FOOBOT_LOCAL_PATH}:/app"
+    environment:
+      DB_HOST: "mysql"
+      DB_NAME: "${MYSQL_DATABASE}"
+      DB_USER: "${MYSQL_USER}"
+      DB_PASS: "${MYSQL_PASSWORD}"
+      BROKER_HOST: "foobot"
+    depends_on: [mysql]
+    command: ["python3", "dashboard_bridge.py"]
+    networks:
+      - isolated
+
+  grafana:
+    image: grafana/grafana
+    container_name: foobot-grafana
+    restart: unless-stopped
+    ports:
+      - "${HOST_IP}:3000:3000/tcp"
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD}"
+      MYSQL_USER: "${MYSQL_USER}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      MYSQL_DATABASE: "${MYSQL_DATABASE}"
+    volumes:
+      - "${GRAFANA_DATA_PATH}:/var/lib/grafana"
+      - "${FOOBOT_LOCAL_PATH}/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources"
+      - "${FOOBOT_LOCAL_PATH}/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards"
+      - "${FOOBOT_LOCAL_PATH}/grafana/dashboards:/var/lib/grafana/dashboards"
+    depends_on:
+      - mysql
+    networks:
+      - isolated
+
+networks:
+  isolated:
+    internal: true
+
